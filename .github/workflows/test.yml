@@ -19,6 +19,11 @@ jobs:
           alias podman=docker
           env NVIM_VERSION=v0.12.0
           /bin/bash test/test_in_container.sh
+      - name: Run tests against v0.13.0
+        run: |
+          alias podman=docker
+          env NVIM_VERSION=v0.13.0
+          /bin/bash test/test_in_container.sh
 
   run_tests_windows:
     runs-on: windows-latest
