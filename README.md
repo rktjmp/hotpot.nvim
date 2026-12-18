@@ -38,29 +38,6 @@ broth, some neovim...  baby, you got a stew going!
 Hotpot is a [Fennel](https://fennel-lang.org/) compiler plugin for Neovim that
 allows you to write your Neovim config and plugins in Fennel.
 
-# Version 2
-
-> [!IMPORTANT]
-> Hotpot version 2's configuration is incompatible with version 1 (*née*
-> version 0). For most users, the migration should be simple, see [migrating
-> from version 1](#migrating-from-version-1).
->
-> **The most dramatic change to all users is the requirement that all macro
-> files must use the extension `.fnlm`.**
->
-> If you are unable or do not want to update your configuration, pin your
-> plugin manager version to the `v1.0.0` tag.
->
-> Version 2 has a simpler configuration, better support for directories such as
-> `lsp` as well as improved support working in multiple project directories
-> with isolated configuration.
->
-> See [Changes from Version 1](#changes-from-version-1)
-
-> [!WARNING]
-> Again, The most dramatic change to all users is the requirement that **all macro
-> files must use the extension `.fnlm`.**
-
 # Requirements
 
 - Neovim 0.11.6+ to run *Hotpot*
