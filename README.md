@@ -356,10 +356,18 @@ Reports the currently loaded and used version of Fennel.
 
 #### `:Hotpot fennel update`
 
+Attempt to download the latest version of Fennel from
+[fennel-lang.org](https://fennel-lang.org) or a user supplied url.
+
 Supports the following parameters:
 
 - `url=<url>`: use given URL instead of finding the latest from [fennel-lang.org](https://fennel-lang.org).
-- `force`: do not ask whether to update.
+- `force`: do not ask whether to download any discovered update.
+
+> [!TIP]
+> The automatic updater is "best effort", performed by scanning the HTML of
+> [fennel-lang.org](https://fennel-lang.org) and may not be reliable if the
+> upstream source changes. You can always pass the `url=...` option directly.
 
 #### `:Hotpot fennel rollback`
 

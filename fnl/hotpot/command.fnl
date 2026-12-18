@@ -71,6 +71,8 @@
   (notify-info "Fennel version: %s" R.fennel.version))
 
 (fn hotpot-command-fennel-update-handler [download-to-path params]
+  (assert (= 1 (vim.fn.executable :curl)) "must have curl installed")
+
   (fn http-get [url]
     (let [curl-opts "-sL"]
       (notify-info "Fetching %s..." url)
@@ -84,41 +86,30 @@
                (notify-info "Updated Fennel. You must restart Neovim."))
         (nil err) (notify-error "Invalid lua %s..." err))))
 
-  (assert (= 1 (vim.fn.executable :curl)) "must have curl installed")
   (fn check-latest-online [force?]
-    (let [url "https://fennel-lang.org/downloads/"
-          index (http-get url)
-          _ (notify-info "Finding latest version...")
-          versions (icollect [version (string.gmatch index "href=[\"'](fennel%-[0-9]+%.[0-9]+%.[0-9]+%.lua)[\"']")]
+    (let [url "https://fennel-lang.org/"
+          html (http-get url)
+          _ (notify-info "Trying to find latest version on https://fennel-lang.org...")
+          versions (icollect [version (string.gmatch html "href=[\"']/v([0-9]+%.[0-9]+%.[0-9]+)/[\"']")]
                      version)
           _ (table.sort versions #(> $1 $2))]
       (let [installed-version R.fennel.version]
         (case versions
+          (where [latest] (= latest installed-version))
+          (do (notify-info "Already at version %s" latest) nil)
           [latest]
-          (case (string.match latest "fennel%-([0-9%.]+)%.lua")
-            ;; already at latest
-            (where (= installed-version))
-            (do
-              (notify-info "Already at version %s" installed-version)
-              (values nil))
-            ;; prompt update
-            online-version
-            (let [final-url (.. url latest)]
-              (if force?
-                (values final-url)
-                (let [choices ["Yes" "No"]
-                      prompt (string.format "Download version %s?" online-version)
-                      answer {:ok? false}]
-                  (R.ui.ui-select-sync choices {: prompt} #(set (. answer :ok?) $1))
-                  (if (= answer.ok? "Yes")
-                    (values final-url)
-                    (do
-                      (notify-info "Ok, doing nothing.")
-                      (values nil)))))))
+          (let [url (string.format "https://fennel-lang.org/downloads/fennel-%s.lua" latest)]
+            (case force?
+              true url
+              false (let [choices ["Yes" "No"]
+                          prompt (string.format "Download version %s?" latest)
+                          answer {:ok? false}]
+                      (R.ui.ui-select-sync choices {: prompt} #(set (. answer :ok?) $1))
+                      (case answer
+                        {:ok? "Yes"} url
+                        _ (do (notify-info "Ok, doing nothing.") nil)))))
           [nil]
-          (do
-            (notify-error "Could not find any versions...")
-            (values nil))))))
+          (do (notify-error "Could not find any versions... Try passing the url directly via `url=https://.../fennel.lua`") nil)))))
 
   (let [{:force ?force? :url ?url} params
         version-url (or ?url (check-latest-online (= true ?force?)))]

@@ -148,6 +148,7 @@ local function hotpot_command_fennel_version_handler(download_to_path, params)
   return notify_info("Fennel version: %s", R.fennel.version)
 end
 local function hotpot_command_fennel_update_handler(download_to_path, params)
+  assert((1 == vim.fn.executable("curl")), "must have curl installed")
   local function http_get(url)
     local curl_opts = "-sL"
     notify_info("Fetching %s...", url)
@@ -167,16 +168,15 @@ local function hotpot_command_fennel_update_handler(download_to_path, params)
       return nil
     end
   end
-  assert((1 == vim.fn.executable("curl")), "must have curl installed")
   local function check_latest_online(force_3f)
-    local url = "https://fennel-lang.org/downloads/"
-    local index = http_get(url)
-    local _ = notify_info("Finding latest version...")
+    local url = "https://fennel-lang.org/"
+    local html = http_get(url)
+    local _ = notify_info("Trying to find latest version on https://fennel-lang.org...")
     local versions
     do
       local tbl_26_ = {}
       local i_27_ = 0
-      for version in string.gmatch(index, "href=[\"'](fennel%-[0-9]+%.[0-9]+%.[0-9]+%.lua)[\"']") do
+      for version in string.gmatch(html, "href=[\"']/v([0-9]+%.[0-9]+%.[0-9]+)/[\"']") do
         local val_28_ = version
         if (nil ~= val_28_) then
           i_27_ = (i_27_ + 1)
@@ -192,38 +192,41 @@ local function hotpot_command_fennel_update_handler(download_to_path, params)
     end
     _0 = table.sort(versions, _37_)
     local installed_version = R.fennel.version
-    if ((_G.type(versions) == "table") and (nil ~= versions[1])) then
+    local and_38_ = ((_G.type(versions) == "table") and (nil ~= versions[1]))
+    if and_38_ then
       local latest = versions[1]
-      local case_38_, case_39_ = string.match(latest, "fennel%-([0-9%.]+)%.lua")
-      if (case_38_ == installed_version) then
-        notify_info("Already at version %s", installed_version)
-        return nil
-      elseif (nil ~= case_38_) then
-        local online_version = case_38_
-        local final_url = (url .. latest)
-        if force_3f then
-          return final_url
+      and_38_ = (latest == installed_version)
+    end
+    if and_38_ then
+      local latest = versions[1]
+      notify_info("Already at version %s", latest)
+      return nil
+    elseif ((_G.type(versions) == "table") and (nil ~= versions[1])) then
+      local latest = versions[1]
+      local url0 = string.format("https://fennel-lang.org/downloads/fennel-%s.lua", latest)
+      if (force_3f == true) then
+        return url0
+      elseif (force_3f == false) then
+        local choices = {"Yes", "No"}
+        local prompt = string.format("Download version %s?", latest)
+        local answer = {["ok?"] = false}
+        local function _40_(_241)
+          answer["ok?"] = _241
+          return nil
+        end
+        R.ui["ui-select-sync"](choices, {prompt = prompt}, _40_)
+        if ((_G.type(answer) == "table") and (answer["ok?"] == "Yes")) then
+          return url0
         else
-          local choices = {"Yes", "No"}
-          local prompt = string.format("Download version %s?", online_version)
-          local answer = {["ok?"] = false}
-          local function _40_(_241)
-            answer["ok?"] = _241
-            return nil
-          end
-          R.ui["ui-select-sync"](choices, {prompt = prompt}, _40_)
-          if (answer["ok?"] == "Yes") then
-            return final_url
-          else
-            notify_info("Ok, doing nothing.")
-            return nil
-          end
+          local _1 = answer
+          notify_info("Ok, doing nothing.")
+          return nil
         end
       else
         return nil
       end
     elseif ((_G.type(versions) == "table") and (versions[1] == nil)) then
-      notify_error("Could not find any versions...")
+      notify_error("Could not find any versions... Try passing the url directly via `url=https://.../fennel.lua`")
       return nil
     else
       return nil
@@ -255,42 +258,42 @@ local function hotpot_command_locate_handler(params, opts)
   local usage = "Usage: Hotpot locate <file?> -- <commands ....>"
   local data, err
   if ((_G.type(params) == "table") and (params["--"] == true)) then
-    local case_47_ = opts.fargs
-    if ((_G.type(case_47_) == "table") and (case_47_[1] == "locate") and (nil ~= case_47_[2]) and (case_47_[3] == "--") and (case_47_[4] == nil)) then
-      local file = case_47_[2]
+    local case_46_ = opts.fargs
+    if ((_G.type(case_46_) == "table") and (case_46_[1] == "locate") and (nil ~= case_46_[2]) and (case_46_[3] == "--") and (case_46_[4] == nil)) then
+      local file = case_46_[2]
       data, err = nil, usage
-    elseif ((_G.type(case_47_) == "table") and (case_47_[1] == "locate") and (nil ~= case_47_[2]) and (case_47_[3] == "--") and (case_47_[4] == "")) then
-      local file = case_47_[2]
+    elseif ((_G.type(case_46_) == "table") and (case_46_[1] == "locate") and (nil ~= case_46_[2]) and (case_46_[3] == "--") and (case_46_[4] == "")) then
+      local file = case_46_[2]
       data, err = nil, usage
-    elseif ((_G.type(case_47_) == "table") and (case_47_[1] == "locate") and (case_47_[2] == "--") and (case_47_[3] == "")) then
+    elseif ((_G.type(case_46_) == "table") and (case_46_[1] == "locate") and (case_46_[2] == "--") and (case_46_[3] == "")) then
       data, err = nil, usage
-    elseif ((_G.type(case_47_) == "table") and (case_47_[1] == "locate") and (case_47_[2] == "--") and (case_47_[3] == nil)) then
+    elseif ((_G.type(case_46_) == "table") and (case_46_[1] == "locate") and (case_46_[2] == "--") and (case_46_[3] == nil)) then
       data, err = nil, usage
-    elseif ((_G.type(case_47_) == "table") and (case_47_[1] == "locate") and (case_47_[2] == "--")) then
-      local actions = {select(3, (table.unpack or _G.unpack)(case_47_))}
+    elseif ((_G.type(case_46_) == "table") and (case_46_[1] == "locate") and (case_46_[2] == "--")) then
+      local actions = {select(3, (table.unpack or _G.unpack)(case_46_))}
       local command = table.concat(actions, " ")
       data, err = {file = "%", command = command}
-    elseif ((_G.type(case_47_) == "table") and (case_47_[1] == "locate") and (nil ~= case_47_[2]) and (case_47_[3] == "--")) then
-      local file = case_47_[2]
-      local actions = {select(4, (table.unpack or _G.unpack)(case_47_))}
+    elseif ((_G.type(case_46_) == "table") and (case_46_[1] == "locate") and (nil ~= case_46_[2]) and (case_46_[3] == "--")) then
+      local file = case_46_[2]
+      local actions = {select(4, (table.unpack or _G.unpack)(case_46_))}
       local command = table.concat(actions, " ")
       data, err = {file = file, command = command}
     else
-      local _ = case_47_
+      local _ = case_46_
       data, err = nil, usage
     end
   else
     local _ = params
-    local case_49_ = opts.fargs
-    if ((_G.type(case_49_) == "table") and (case_49_[1] == "locate") and (case_49_[2] == nil)) then
+    local case_48_ = opts.fargs
+    if ((_G.type(case_48_) == "table") and (case_48_[1] == "locate") and (case_48_[2] == nil)) then
       data, err = {file = "%"}
-    elseif ((_G.type(case_49_) == "table") and (case_49_[1] == "locate") and (case_49_[2] == "") and (case_49_[3] == nil)) then
+    elseif ((_G.type(case_48_) == "table") and (case_48_[1] == "locate") and (case_48_[2] == "") and (case_48_[3] == nil)) then
       data, err = {file = "%"}
-    elseif ((_G.type(case_49_) == "table") and (case_49_[1] == "locate") and (nil ~= case_49_[2]) and (case_49_[3] == nil)) then
-      local file = case_49_[2]
+    elseif ((_G.type(case_48_) == "table") and (case_48_[1] == "locate") and (nil ~= case_48_[2]) and (case_48_[3] == nil)) then
+      local file = case_48_[2]
       data, err = {file = file}
     else
-      local _0 = case_49_
+      local _0 = case_48_
       data, err = nil, "Usage: :Hotpot locate <file> -- <commands ...>"
     end
   end
@@ -299,12 +302,12 @@ local function hotpot_command_locate_handler(params, opts)
     local file0 = vim.fn.expand(file)
     local file1, err0
     do
-      local case_52_ = fetch_context(file0)
-      if ((_G.type(case_52_) == "table") and (case_52_.locate == nil)) then
+      local case_51_ = fetch_context(file0)
+      if ((_G.type(case_51_) == "table") and (case_51_.locate == nil)) then
         local msg = string.format("path '%s' was not in any context", file0)
         file1, err0 = nil, msg
-      elseif ((_G.type(case_52_) == "table") and (nil ~= case_52_.locate)) then
-        local locate = case_52_.locate
+      elseif ((_G.type(case_51_) == "table") and (nil ~= case_51_.locate)) then
+        local locate = case_51_.locate
         file1, err0 = locate(file0)
       else
         file1, err0 = nil
@@ -313,11 +316,11 @@ local function hotpot_command_locate_handler(params, opts)
     if file1 then
       if ((_G.type(data) == "table") and (nil ~= data.command)) then
         local command = data.command
-        local case_54_ = string.find(command, "%%", 1, true)
-        if (case_54_ == nil) then
+        local case_53_ = string.find(command, "%%", 1, true)
+        if (case_53_ == nil) then
           return vim.cmd(string.format("%s %s", command, file1))
-        elseif (nil ~= case_54_) then
-          local any = case_54_
+        elseif (nil ~= case_53_) then
+          local any = case_53_
           return vim.cmd(string.gsub(command, vim.pesc("%%"), file1))
         else
           return nil
@@ -335,29 +338,29 @@ local function hotpot_command_locate_handler(params, opts)
     return nil
   end
 end
-local function hotpot_command_handler(_59_)
-  local fargs = _59_.fargs
-  local opts = _59_
+local function hotpot_command_handler(_58_)
+  local fargs = _58_.fargs
+  local opts = _58_
   local command = fargs[1]
   local args = (function (t, k) return ((getmetatable(t) or {}).__fennelrest or function (t, k) return {(table.unpack or unpack)(t, k)} end)(t, k) end)(fargs, 2)
   local params, parse_error
   do
-    local case_60_, case_61_ = pcall(parse_args, args)
-    if ((case_60_ == true) and (nil ~= case_61_)) then
-      local params0 = case_61_
+    local case_59_, case_60_ = pcall(parse_args, args)
+    if ((case_59_ == true) and (nil ~= case_60_)) then
+      local params0 = case_60_
       params, parse_error = params0
-    elseif ((case_60_ == false) and (nil ~= case_61_)) then
-      local err = case_61_
+    elseif ((case_59_ == false) and (nil ~= case_60_)) then
+      local err = case_60_
       params, parse_error = nil, err
     else
       params, parse_error = nil
     end
   end
   local usage
-  local function _63_()
+  local function _62_()
     return notify_warn("Usage: Hotpot sync|autocmd params...")
   end
-  usage = _63_
+  usage = _62_
   if params then
     if (command == nil) then
       return usage()
@@ -402,15 +405,15 @@ local function filter(prefix, options)
 end
 local function filter_param_options_no_duplicates(possible_params, existing_params, current_param)
   if (nil == current_param) then
-    _G.error("Missing argument current-param on fnl/hotpot/command.fnl:193", 2)
+    _G.error("Missing argument current-param on fnl/hotpot/command.fnl:184", 2)
   else
   end
   if (nil == existing_params) then
-    _G.error("Missing argument existing-params on fnl/hotpot/command.fnl:193", 2)
+    _G.error("Missing argument existing-params on fnl/hotpot/command.fnl:184", 2)
   else
   end
   if (nil == possible_params) then
-    _G.error("Missing argument possible-params on fnl/hotpot/command.fnl:193", 2)
+    _G.error("Missing argument possible-params on fnl/hotpot/command.fnl:184", 2)
   else
   end
   local function filter0(options, prefix)
@@ -479,22 +482,22 @@ local function filter_param_options_no_duplicates(possible_params, existing_para
   return filter0(unused_names, current_param)
 end
 local function hotpot_command_completion(arg_lead, cmd_line, cursor_pos)
-  local case_78_ = vim.split(cmd_line, "%s+")
-  if ((_G.type(case_78_) == "table") and (case_78_[1] == "Hotpot") and (nil ~= case_78_[2]) and (case_78_[3] == nil)) then
-    local current_partial = case_78_[2]
+  local case_77_ = vim.split(cmd_line, "%s+")
+  if ((_G.type(case_77_) == "table") and (case_77_[1] == "Hotpot") and (nil ~= case_77_[2]) and (case_77_[3] == nil)) then
+    local current_partial = case_77_[2]
     return filter_param_options_no_duplicates({"sync", "locate", "watch", "fennel"}, {}, current_partial)
-  elseif ((_G.type(case_78_) == "table") and (case_78_[1] == "Hotpot") and (case_78_[2] == "watch") and (nil ~= case_78_[3]) and (case_78_[4] == nil)) then
-    local current_partial = case_78_[3]
-    local function _79_()
+  elseif ((_G.type(case_77_) == "table") and (case_77_[1] == "Hotpot") and (case_77_[2] == "watch") and (nil ~= case_77_[3]) and (case_77_[4] == nil)) then
+    local current_partial = case_77_[3]
+    local function _78_()
       if R.autocmd["enabled?"] then
         return "disable"
       else
         return "enable"
       end
     end
-    return filter_param_options_no_duplicates({_79_()}, {}, current_partial)
-  elseif ((_G.type(case_78_) == "table") and (case_78_[1] == "Hotpot") and (case_78_[2] == "locate")) then
-    local current_params = {select(3, (table.unpack or _G.unpack)(case_78_))}
+    return filter_param_options_no_duplicates({_78_()}, {}, current_partial)
+  elseif ((_G.type(case_77_) == "table") and (case_77_[1] == "Hotpot") and (case_77_[2] == "locate")) then
+    local current_params = {select(3, (table.unpack or _G.unpack)(case_77_))}
     if ((_G.type(current_params) == "table") and (current_params[1] == "")) then
       return vim.fn.getcompletion("", "file")
     elseif ((_G.type(current_params) == "table") and (nil ~= current_params[1])) then
@@ -509,8 +512,8 @@ local function hotpot_command_completion(arg_lead, cmd_line, cursor_pos)
     else
       return nil
     end
-  elseif ((_G.type(case_78_) == "table") and (case_78_[1] == "Hotpot") and (case_78_[2] == "fennel")) then
-    local current_params = {select(3, (table.unpack or _G.unpack)(case_78_))}
+  elseif ((_G.type(case_77_) == "table") and (case_77_[1] == "Hotpot") and (case_77_[2] == "fennel")) then
+    local current_params = {select(3, (table.unpack or _G.unpack)(case_77_))}
     if ((_G.type(current_params) == "table") and (current_params[1] == "update")) then
       local current_params0 = {select(2, (table.unpack or _G.unpack)(current_params))}
       local current_partial = table.remove(current_params0)
@@ -525,12 +528,12 @@ local function hotpot_command_completion(arg_lead, cmd_line, cursor_pos)
     else
       return nil
     end
-  elseif ((_G.type(case_78_) == "table") and (case_78_[1] == "Hotpot") and (case_78_[2] == "sync")) then
-    local current_params = {select(3, (table.unpack or _G.unpack)(case_78_))}
-    local case_82_, case_83_ = string.find(arg_lead, "^context=")
-    if (true and (nil ~= case_83_)) then
-      local _start = case_82_
-      local ends = case_83_
+  elseif ((_G.type(case_77_) == "table") and (case_77_[1] == "Hotpot") and (case_77_[2] == "sync")) then
+    local current_params = {select(3, (table.unpack or _G.unpack)(case_77_))}
+    local case_81_, case_82_ = string.find(arg_lead, "^context=")
+    if (true and (nil ~= case_82_)) then
+      local _start = case_81_
+      local ends = case_82_
       local partial_path = string.sub(arg_lead, (ends + 1))
       local paths = vim.fn.getcompletion(partial_path, "dir")
       local tbl_26_ = {}
@@ -545,7 +548,7 @@ local function hotpot_command_completion(arg_lead, cmd_line, cursor_pos)
       end
       return tbl_26_
     else
-      local _ = case_82_
+      local _ = case_81_
       local current_partial = table.remove(current_params)
       return filter_param_options_no_duplicates({"context=", "force", "verbose", "atomic"}, current_params, current_partial)
     end
@@ -555,73 +558,73 @@ local function hotpot_command_completion(arg_lead, cmd_line, cursor_pos)
 end
 local function make_ctx_action_handler(ctx, args)
   local function make(output)
-    local function _87_(ok_3f, ...)
+    local function _86_(ok_3f, ...)
       if ok_3f then
         return output(...)
       else
         return notify_error(...)
       end
     end
-    return _87_
+    return _86_
   end
-  local case_89_ = string.sub(args, 1, 1)
-  if (case_89_ == "=") then
-    local function _90_(source)
+  local case_88_ = string.sub(args, 1, 1)
+  if (case_88_ == "=") then
+    local function _89_(source)
       return make(vim.print)(ctx.eval(source))
     end
-    return _90_
-  elseif (case_89_ == "-") then
-    local function _91_(source)
+    return _89_
+  elseif (case_88_ == "-") then
+    local function _90_(source)
       return make(vim.print)(ctx.compile(source, {allowedGlobals = false}))
     end
-    return _91_
+    return _90_
   else
-    local _ = case_89_
-    local function _92_(source)
-      local function _93_()
+    local _ = case_88_
+    local function _91_(source)
+      local function _92_()
         return nil
       end
-      return make(_93_)(ctx.eval(source))
+      return make(_92_)(ctx.eval(source))
     end
-    return _92_
+    return _91_
   end
 end
-local function fnl_command_handler(_95_)
-  local range = _95_.range
-  local line1 = _95_.line1
-  local line2 = _95_.line2
-  local count = _95_.count
-  local args = _95_.args
-  local opts = _95_
+local function fnl_command_handler(_94_)
+  local range = _94_.range
+  local line1 = _94_.line1
+  local line2 = _94_.line2
+  local count = _94_.count
+  local args = _94_.args
+  local opts = _94_
   local ctx = fetch_context()
   local ctx_handler = make_ctx_action_handler(ctx, args)
   if ((args == "") or (args == "=") or (args == "-")) then
-    local case_96_ = {range = range, line1 = line1, line2 = line2, count = count}
-    if ((case_96_.range == 1) and (nil ~= case_96_.line1) and (case_96_.line1 == case_96_.line2) and (case_96_.line1 == case_96_.count)) then
-      local n = case_96_.line1
+    local case_95_ = {range = range, line1 = line1, line2 = line2, count = count}
+    if ((case_95_.range == 1) and (nil ~= case_95_.line1) and (case_95_.line1 == case_95_.line2) and (case_95_.line1 == case_95_.count)) then
+      local n = case_95_.line1
       local from = vim.fn.line(".")
       local text = table.concat(vim.api.nvim_buf_get_lines(0, (from - 1), (from + count + -1), false), "\n")
       return ctx_handler(text)
-    elseif ((case_96_.range == 2) and (nil ~= case_96_.line1) and (nil ~= case_96_.line2)) then
-      local a = case_96_.line1
-      local b = case_96_.line2
+    elseif ((case_95_.range == 2) and (nil ~= case_95_.line1) and (nil ~= case_95_.line2)) then
+      local a = case_95_.line1
+      local b = case_95_.line2
       local last_cmd = vim.fn.histget("cmd", -1)
-      local case_97_ = string.find(last_cmd, "'<,'>", 1, true)
-      if (case_97_ == 1) then
-        local _let_98_ = vim.fn.getcharpos("'<")
-        local _buf = _let_98_[1]
-        local _line = _let_98_[2]
-        local start_col = _let_98_[3]
-        local _virt = _let_98_[4]
-        local _let_99_ = vim.fn.getcharpos("'>")
-        local _buf0 = _let_99_[1]
-        local _line0 = _let_99_[2]
-        local end_col = _let_99_[3]
-        local _virt0 = _let_99_[4]
+      local case_96_ = string.find(last_cmd, "'<,'>", 1, true)
+      if (case_96_ == 1) then
+        local _let_97_ = vim.fn.getcharpos("'<")
+        local _buf = _let_97_[1]
+        local _line = _let_97_[2]
+        local start_col = _let_97_[3]
+        local _virt = _let_97_[4]
+        local _let_98_ = vim.fn.getcharpos("'>")
+        local _buf0 = _let_98_[1]
+        local _line0 = _let_98_[2]
+        local end_col = _let_98_[3]
+        local _virt0 = _let_98_[4]
         local text = table.concat(vim.api.nvim_buf_get_text(0, (line1 - 1), (start_col - 1), (line2 - 1), (end_col - 0), {}), "\n")
         return ctx_handler(text)
       else
-        local _ = case_97_
+        local _ = case_96_
         local text = table.concat(vim.api.nvim_buf_get_lines(0, (line1 - 1), line2, false), "\n")
         return ctx_handler(text)
       end
@@ -632,29 +635,29 @@ local function fnl_command_handler(_95_)
     local _ = args
     local source
     do
-      local case_102_ = string.sub(args, 1, 1)
-      if ((case_102_ == "-") or (case_102_ == "=")) then
+      local case_101_ = string.sub(args, 1, 1)
+      if ((case_101_ == "-") or (case_101_ == "=")) then
         source = vim.trim(string.sub(args, 2))
       else
-        local _0 = case_102_
+        local _0 = case_101_
         source = args
       end
     end
     return ctx_handler(source)
   end
 end
-local function fnlfile_command_handler(_105_)
-  local args = _105_.args
-  local fargs = _105_.fargs
+local function fnlfile_command_handler(_104_)
+  local args = _104_.args
+  local fargs = _104_.fargs
   local path
   do
-    local case_106_ = string.sub(args, 1, 1)
-    if (case_106_ == "=") then
+    local case_105_ = string.sub(args, 1, 1)
+    if (case_105_ == "=") then
       path = vim.trim(string.sub(args, 2))
-    elseif (case_106_ == "-") then
+    elseif (case_105_ == "-") then
       path = vim.trim(string.sub(args, 2))
     else
-      local _ = case_106_
+      local _ = case_105_
       path = args
     end
   end
@@ -672,34 +675,34 @@ local function fnlfile_command_handler(_105_)
           return error(..., 0)
         end
       end
-      local function _109_()
+      local function _108_()
         return fh:read("*a")
       end
-      local _111_
+      local _110_
       do
-        local t_110_ = _G
-        if (nil ~= t_110_) then
-          t_110_ = t_110_.package
+        local t_109_ = _G
+        if (nil ~= t_109_) then
+          t_109_ = t_109_.package
         else
         end
-        if (nil ~= t_110_) then
-          t_110_ = t_110_.loaded
+        if (nil ~= t_109_) then
+          t_109_ = t_109_.loaded
         else
         end
-        if (nil ~= t_110_) then
-          t_110_ = t_110_.fennel
+        if (nil ~= t_109_) then
+          t_109_ = t_109_.fennel
         else
         end
-        _111_ = t_110_
+        _110_ = t_109_
       end
-      local or_115_ = _111_ or _G.debug
-      if not or_115_ then
-        local function _116_()
+      local or_114_ = _110_ or _G.debug
+      if not or_114_ then
+        local function _115_()
           return ""
         end
-        or_115_ = {traceback = _116_}
+        or_114_ = {traceback = _115_}
       end
-      file_contents = close_handlers_13_(_G.xpcall(_109_, or_115_.traceback))
+      file_contents = close_handlers_13_(_G.xpcall(_108_, or_114_.traceback))
     end
     return ctx_handler(file_contents)
   else
@@ -713,58 +716,58 @@ local function define_fnl()
   return vim.api.nvim_create_user_command("Fnl", fnl_command_handler, {nargs = "*", range = true, desc = "Evaluate string of fnl or range, with = to print output"})
 end
 local function define_fnl_eval()
-  local function _119_(_118_)
-    local args = _118_.args
-    local fargs = _118_.fargs
-    local opts = _118_
-    local case_120_ = string.sub(args, 1, 1)
-    if (case_120_ == "=") then
+  local function _118_(_117_)
+    local args = _117_.args
+    local fargs = _117_.fargs
+    local opts = _117_
+    local case_119_ = string.sub(args, 1, 1)
+    if (case_119_ == "=") then
       return fnl_command_handler(opts)
-    elseif (case_120_ == "-") then
+    elseif (case_119_ == "-") then
       return notify_error(":FnlEval does not support `-` flag, use :Fnl- or :FnlCompile")
     else
-      local _ = case_120_
-      local function _121_()
+      local _ = case_119_
+      local function _120_()
         opts["args"] = ("=" .. args)
-        local _122_
+        local _121_
         do
           table.insert(fargs, 1, "=")
-          _122_ = fargs
+          _121_ = fargs
         end
-        opts["fargs"] = _122_
+        opts["fargs"] = _121_
         return opts
       end
-      return fnl_command_handler(_121_())
+      return fnl_command_handler(_120_())
     end
   end
-  return vim.api.nvim_create_user_command("FnlEval", _119_, {range = true, nargs = "*", desc = "Alias for :<range?>Fnl=`"})
+  return vim.api.nvim_create_user_command("FnlEval", _118_, {range = true, nargs = "*", desc = "Alias for :<range?>Fnl=`"})
 end
 local function define_fnl_compile()
-  local function _125_(_124_)
-    local args = _124_.args
-    local fargs = _124_.fargs
-    local opts = _124_
-    local case_126_ = string.sub(args, 1, 1)
-    if (case_126_ == "-") then
+  local function _124_(_123_)
+    local args = _123_.args
+    local fargs = _123_.fargs
+    local opts = _123_
+    local case_125_ = string.sub(args, 1, 1)
+    if (case_125_ == "-") then
       return fnl_command_handler(opts)
-    elseif (case_126_ == "=") then
+    elseif (case_125_ == "=") then
       return notify_error(":FnlCompile does not support `=` flag, use :Fnl= or :FnlEval")
     else
-      local _ = case_126_
-      local function _127_()
+      local _ = case_125_
+      local function _126_()
         opts["args"] = ("-" .. args)
-        local _128_
+        local _127_
         do
           table.insert(fargs, 1, "-")
-          _128_ = fargs
+          _127_ = fargs
         end
-        opts["fargs"] = _128_
+        opts["fargs"] = _127_
         return opts
       end
-      return fnl_command_handler(_127_())
+      return fnl_command_handler(_126_())
     end
   end
-  return vim.api.nvim_create_user_command("FnlCompile", _125_, {range = true, nargs = "*", desc = "Alias for :<range?>Fnl-`"})
+  return vim.api.nvim_create_user_command("FnlCompile", _124_, {range = true, nargs = "*", desc = "Alias for :<range?>Fnl-`"})
 end
 local function define_fnlfile()
   return vim.api.nvim_create_user_command("Fnlfile", fnlfile_command_handler, {nargs = 1, complete = "file", desc = "Evaluate given fennel file"})
@@ -773,8 +776,8 @@ local _2aaugroup_id_2a = nil
 local function support_source_command()
   if not _2aaugroup_id_2a then
     local augroup_id = vim.api.nvim_create_augroup("hotpot-source-cmd", {clear = true})
-    local function callback(_130_)
-      local path = _130_.file
+    local function callback(_129_)
+      local path = _129_.file
       if vim.uv.fs_access(path, "r") then
         local ctx = fetch_context(path)
         local file_contents
@@ -788,34 +791,34 @@ local function support_source_command()
               return error(..., 0)
             end
           end
-          local function _132_()
+          local function _131_()
             return fh:read("*a")
           end
-          local _134_
+          local _133_
           do
-            local t_133_ = _G
-            if (nil ~= t_133_) then
-              t_133_ = t_133_.package
+            local t_132_ = _G
+            if (nil ~= t_132_) then
+              t_132_ = t_132_.package
             else
             end
-            if (nil ~= t_133_) then
-              t_133_ = t_133_.loaded
+            if (nil ~= t_132_) then
+              t_132_ = t_132_.loaded
             else
             end
-            if (nil ~= t_133_) then
-              t_133_ = t_133_.fennel
+            if (nil ~= t_132_) then
+              t_132_ = t_132_.fennel
             else
             end
-            _134_ = t_133_
+            _133_ = t_132_
           end
-          local or_138_ = _134_ or _G.debug
-          if not or_138_ then
-            local function _139_()
+          local or_137_ = _133_ or _G.debug
+          if not or_137_ then
+            local function _138_()
               return ""
             end
-            or_138_ = {traceback = _139_}
+            or_137_ = {traceback = _138_}
           end
-          file_contents = close_handlers_13_(_G.xpcall(_132_, or_138_.traceback))
+          file_contents = close_handlers_13_(_G.xpcall(_131_, or_137_.traceback))
         end
         return ctx.eval(file_contents)
       else
