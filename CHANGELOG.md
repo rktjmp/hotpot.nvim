@@ -1,5 +1,9 @@
 # 🍲 Hotpot Changelog
 
+## 2.1.4
+
+- Fix `Hotpot fennel update` remote version checking.
+
 ## 2.1.3
 
 - Support reporting CWD context in checkhealth if relevant.
